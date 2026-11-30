@@ -29,6 +29,8 @@ export default class Drawflow {
     this.line_path = 5;
     this.first_click = null;
     this.force_first_input = false;
+    // Vue nodes receive the node data as props
+    this.vue_data_props = false;
     this.draggable_inputs = true;
     this.useuuid = false;
     this.parent = parent;
@@ -1163,6 +1165,12 @@ export default class Drawflow {
     this.noderegister[name] = {html: html, props: props, options: options};
   }
 
+  // Props of a registered Vue component; with vue_data_props, the node data is passed as props too
+  vueProps(name, data) {
+    const props = this.noderegister[name].props;
+    return this.vue_data_props ? Object.assign({}, props, data) : props;
+  }
+
   getNodeFromId(id) {
     var moduleName = this.getModuleFromNodeId(id)
     return JSON.parse(JSON.stringify(this.drawflow.drawflow[moduleName].data[id]));
@@ -1230,7 +1238,7 @@ export default class Drawflow {
     } else {
       if(parseInt(this.render.version) === 3 ) {
         //Vue 3
-        let wrapper = this.render.h(this.noderegister[html].html, this.noderegister[html].props, this.noderegister[html].options);
+        let wrapper = this.render.h(this.noderegister[html].html, this.vueProps(html, data), this.noderegister[html].options);
         wrapper.appContext = this.parent;
         this.render.render(wrapper,content);
 
@@ -1238,7 +1246,7 @@ export default class Drawflow {
         // Vue 2
         let wrapper = new this.render({
           parent: this.parent,
-          render: h => h(this.noderegister[html].html, { props: this.noderegister[html].props }),
+          render: h => h(this.noderegister[html].html, { props: this.vueProps(html, data) }),
           ...this.noderegister[html].options
         }).$mount()
         //
@@ -1368,7 +1376,7 @@ export default class Drawflow {
     } else {
       if(parseInt(this.render.version) === 3 ) {
         //Vue 3
-        let wrapper = this.render.h(this.noderegister[dataNode.html].html, this.noderegister[dataNode.html].props, this.noderegister[dataNode.html].options);
+        let wrapper = this.render.h(this.noderegister[dataNode.html].html, this.vueProps(dataNode.html, dataNode.data), this.noderegister[dataNode.html].options);
         wrapper.appContext = this.parent;
         this.render.render(wrapper,content);
 
@@ -1376,7 +1384,7 @@ export default class Drawflow {
         //Vue 2
         let wrapper = new this.render({
           parent: this.parent,
-          render: h => h(this.noderegister[dataNode.html].html, { props: this.noderegister[dataNode.html].props }),
+          render: h => h(this.noderegister[dataNode.html].html, { props: this.vueProps(dataNode.html, dataNode.data) }),
           ...this.noderegister[dataNode.html].options
         }).$mount()
         content.appendChild(wrapper.$el);

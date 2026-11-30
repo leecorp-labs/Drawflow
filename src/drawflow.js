@@ -29,6 +29,9 @@ export default class Drawflow {
     this.line_path = 5;
     this.first_click = null;
     this.force_first_input = false;
+    // Several connections on one port are spread along it, connection_spread_gap px apart
+    this.connection_spread = false;
+    this.connection_spread_gap = 10;
     this.draggable_inputs = true;
     this.useuuid = false;
     this.parent = parent;
@@ -772,6 +775,8 @@ export default class Drawflow {
     }
     const start = this.portAnchor(out_node, list[3]);
     const end = this.portAnchor(in_node, list[4]);
+    start.y += this.spreadOffset(svg, 'output');
+    end.y += this.spreadOffset(svg, 'input');
     const points = Array.from(svg.querySelectorAll('.point')).map(point => this.pointCenter(point));
     if(points.length === 0) {
       svg.children[0].setAttributeNS(null, 'd', this.createCurvature(start.x, start.y, end.x, end.y, this.curvature, 'openclose'));
@@ -791,9 +796,37 @@ export default class Drawflow {
     }
   }
 
-  // Redraws every connection of a node
+  // Vertical offset of one end of a connection among the connections of the same port, ordered by the position
+  // of their other end so that they do not cross
+  spreadOffset(svg, side) {
+    if(!this.connection_spread) {
+      return 0;
+    }
+    const list = svg.classList;
+    const selector = side === 'output' ? '.connection.' + list[2] + '.' + list[3] : '.connection.' + list[1] + '.' + list[4];
+    const siblings = Array.from(this.precanvas.querySelectorAll(selector));
+    if(siblings.length < 2) {
+      return 0;
+    }
+    const other = connection => {
+      const classes = connection.classList;
+      const node = side === 'output' ? this.container.querySelector('#' + classes[1].slice(8)) : this.container.querySelector('#' + classes[2].slice(9));
+      return this.portAnchor(node, side === 'output' ? classes[4] : classes[3]).y;
+    };
+    const keys = new Map(siblings.map(connection => [connection, other(connection)]));
+    siblings.sort((a, b) => (keys.get(a) - keys.get(b)) || (a.getAttribute('class') < b.getAttribute('class') ? -1 : 1));
+    return (siblings.indexOf(svg) - (siblings.length - 1) / 2) * this.connection_spread_gap;
+  }
+
+  // Redraws every connection of a node; with connection_spread, also the others that share its ports
   updateConnectionNodes(id) {
     const connections = new Set(this.container.querySelectorAll('.node_out_' + id + ', .node_in_' + id));
+    if(this.connection_spread) {
+      Array.from(connections).forEach(svg => {
+        const list = svg.classList;
+        this.container.querySelectorAll('.connection.' + list[2] + '.' + list[3] + ', .connection.' + list[1] + '.' + list[4]).forEach(other => connections.add(other));
+      });
+    }
     connections.forEach(svg => this.redrawConnection(svg));
   }
 

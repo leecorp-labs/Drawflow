@@ -226,6 +226,9 @@ export default class Drawflow {
             this.drag = true;
           }
         }
+        if(this.isResizeHandle(e)) {
+          this.drag = false;
+        }
         break;
       case 'output':
         this.connection = true;
@@ -1052,6 +1055,17 @@ export default class Drawflow {
 
       }
     })
+  }
+
+  // Press on the resize corner of a textarea: it resizes the field, it does not drag the node
+  isResizeHandle(e) {
+    const ele = e.target;
+    if(!ele || ele.tagName !== 'TEXTAREA' || getComputedStyle(ele).resize === 'none') {
+      return false;
+    }
+    const point = e.touches ? e.touches[0] : e;
+    const rect = ele.getBoundingClientRect();
+    return point.clientX >= rect.right - 16 && point.clientY >= rect.bottom - 16;
   }
 
   dblclick(e) {

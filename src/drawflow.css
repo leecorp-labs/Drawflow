@@ -139,3 +139,12 @@
   right: -15px;
   top: -15px;
 }
+
+/* Ports inside the node content (data-drawflow-port): their dot is hidden, the element is the port */
+.drawflow .drawflow-node .input.drawflow-content-port,
+.drawflow .drawflow-node .output.drawflow-content-port {
+  visibility: hidden;
+}
+.drawflow .drawflow-node [data-drawflow-port^="output_"] {
+  cursor: crosshair;
+}

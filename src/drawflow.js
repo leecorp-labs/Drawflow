@@ -29,6 +29,10 @@ export default class Drawflow {
     this.line_path = 5;
     this.first_click = null;
     this.force_first_input = false;
+    // df-* fields bound to the node data; false: typing does not change data, data does not fill fields
+    this.bind_fields = true;
+    // df-* on elements without a value (p, span) shows the data as text
+    this.bind_text = false;
     this.draggable_inputs = true;
     this.useuuid = false;
     this.parent = parent;
@@ -1246,42 +1250,7 @@ export default class Drawflow {
       }
     }
 
-    Object.entries(data).forEach(function (key, value) {
-      if(typeof key[1] === "object") {
-        insertObjectkeys(null, key[0], key[0]);
-      } else {
-        var elems = content.querySelectorAll('[df-'+key[0]+']');
-          for(var i = 0; i < elems.length; i++) {
-            elems[i].value = key[1];
-            if(elems[i].isContentEditable) {
-              elems[i].innerText = key[1];
-            }
-          }
-      }
-    })
-
-    function insertObjectkeys(object, name, completname) {
-      if(object === null) {
-        var object = data[name];
-      } else {
-        var object = object[name]
-      }
-      if(object !== null) {
-        Object.entries(object).forEach(function (key, value) {
-          if(typeof key[1] === "object") {
-            insertObjectkeys(object, key[0], completname+'-'+key[0]);
-          } else {
-            var elems = content.querySelectorAll('[df-'+completname+'-'+key[0]+']');
-              for(var i = 0; i < elems.length; i++) {
-                elems[i].value = key[1];
-                if(elems[i].isContentEditable) {
-                  elems[i].innerText = key[1];
-                }
-              }
-          }
-        });
-      }
-    }
+    this.fillNodeFields(content, data);
     node.appendChild(inputs);
     node.appendChild(content);
     node.appendChild(outputs);
@@ -1383,42 +1352,7 @@ export default class Drawflow {
       }
     }
 
-    Object.entries(dataNode.data).forEach(function (key, value) {
-      if(typeof key[1] === "object") {
-        insertObjectkeys(null, key[0], key[0]);
-      } else {
-        var elems = content.querySelectorAll('[df-'+key[0]+']');
-          for(var i = 0; i < elems.length; i++) {
-            elems[i].value = key[1];
-            if(elems[i].isContentEditable) {
-              elems[i].innerText = key[1];
-            }
-          }
-      }
-    })
-
-    function insertObjectkeys(object, name, completname) {
-      if(object === null) {
-        var object = dataNode.data[name];
-      } else {
-        var object = object[name]
-      }
-      if(object !== null) {
-        Object.entries(object).forEach(function (key, value) {
-          if(typeof key[1] === "object") {
-            insertObjectkeys(object, key[0], completname+'-'+key[0]);
-          } else {
-            var elems = content.querySelectorAll('[df-'+completname+'-'+key[0]+']');
-              for(var i = 0; i < elems.length; i++) {
-                elems[i].value = key[1];
-                if(elems[i].isContentEditable) {
-                  elems[i].innerText = key[1];
-                }
-              }
-          }
-        });
-      }
-    }
+    this.fillNodeFields(content, dataNode.data);
     node.appendChild(inputs);
     node.appendChild(content);
     node.appendChild(outputs);
@@ -1470,7 +1404,33 @@ export default class Drawflow {
     });
   }
 
+  // Writes the data of a node into its df-* fields; nested keys use dashes (df-config-url is data.config.url)
+  fillNodeFields(content, data, prefix = '') {
+    if(!this.bind_fields || data === null || data === undefined) {
+      return;
+    }
+    Object.entries(data).forEach(([key, value]) => {
+      const name = prefix + key;
+      if(value !== null && typeof value === 'object') {
+        this.fillNodeFields(content, value, name + '-');
+        return;
+      }
+      content.querySelectorAll('[df-' + name + ']').forEach(ele => {
+        if(ele.isContentEditable) {
+          ele.innerText = value;
+        } else if(this.bind_text && !('value' in ele)) {
+          ele.textContent = value;
+        } else {
+          ele.value = value;
+        }
+      });
+    });
+  }
+
   updateNodeValue(event) {
+    if(!this.bind_fields) {
+      return;
+    }
     var attr = event.target.attributes
     for (var i = 0; i < attr.length; i++) {
             if (attr[i].nodeName.startsWith('df-')) {
@@ -1497,42 +1457,7 @@ export default class Drawflow {
     if(this.module === moduleName) {
       const content = this.container.querySelector('#node-'+id);
 
-      Object.entries(data).forEach(function (key, value) {
-        if(typeof key[1] === "object") {
-          insertObjectkeys(null, key[0], key[0]);
-        } else {
-          var elems = content.querySelectorAll('[df-'+key[0]+']');
-            for(var i = 0; i < elems.length; i++) {
-              elems[i].value = key[1];
-              if(elems[i].isContentEditable) {
-                elems[i].innerText = key[1];
-              }
-            }
-        }
-      })
-
-      function insertObjectkeys(object, name, completname) {
-        if(object === null) {
-          var object = data[name];
-        } else {
-          var object = object[name]
-        }
-        if(object !== null) {
-          Object.entries(object).forEach(function (key, value) {
-            if(typeof key[1] === "object") {
-              insertObjectkeys(object, key[0], completname+'-'+key[0]);
-            } else {
-              var elems = content.querySelectorAll('[df-'+completname+'-'+key[0]+']');
-                for(var i = 0; i < elems.length; i++) {
-                  elems[i].value = key[1];
-                  if(elems[i].isContentEditable) {
-                    elems[i].innerText = key[1];
-                  }
-                }
-            }
-          });
-        }
-      }
+      this.fillNodeFields(content, data);
 
     }
   }

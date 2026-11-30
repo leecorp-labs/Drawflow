@@ -170,6 +170,8 @@ Parameter | Type | Default | Description
 `reroute_width` | Number | 6 | Width of reroute
 `line_path` | Number | 5 | Width of line
 `force_first_input` | Boolean | false | Force the first input to drop the connection on top of the node
+`bind_fields` | Boolean | true | `df-*` fields bound to the node data. `false`: typing does not change `data`, and `data` does not fill the fields
+`bind_text` | Boolean | false | `df-*` on elements without a value (`p`, `span`) shows the data as text
 `editor_mode` | Text | `edit` | `edit` for edit, `fixed` for nodes fixed but their input fields available, `view` for view only
 `zoom` | Number | 1 | Default zoom
 `zoom_max` | Number | 1.6 | Default zoom max

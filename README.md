@@ -170,6 +170,8 @@ Parameter | Type | Default | Description
 `reroute_width` | Number | 6 | Width of reroute
 `line_path` | Number | 5 | Width of line
 `force_first_input` | Boolean | false | Force the first input to drop the connection on top of the node
+`grid_background` | Boolean | false | Grid drawn in the background, following pan and zoom. Color: `--drawflow-grid-color`. Change it later with `setGridBackground(on, size)`
+`grid_size` | Number | 20 | Size of the background grid
 `editor_mode` | Text | `edit` | `edit` for edit, `fixed` for nodes fixed but their input fields available, `view` for view only
 `zoom` | Number | 1 | Default zoom
 `zoom_max` | Number | 1.6 | Default zoom max

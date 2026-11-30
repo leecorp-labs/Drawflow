@@ -29,6 +29,9 @@ export default class Drawflow {
     this.line_path = 5;
     this.first_click = null;
     this.force_first_input = false;
+    // Grid in the background that follows pan and zoom
+    this.grid_background = false;
+    this.grid_size = 20;
     this.draggable_inputs = true;
     this.useuuid = false;
     this.parent = parent;
@@ -87,6 +90,7 @@ export default class Drawflow {
     this.container.onpointerleave = this.pointerup_handler.bind(this);
 
     this.load();
+    this.updateGrid();
   }
 
   /* Mobile zoom */
@@ -354,6 +358,7 @@ export default class Drawflow {
       y = this.canvas_y + (-(this.pos_y - e_pos_y))
       this.dispatch('translate', { x: x, y: y});
       this.precanvas.style.transform = "translate("+x+"px, "+y+"px) scale("+this.zoom+")";
+      this.updateGrid(x, y);
     }
     if(this.drag) {
       e.preventDefault();
@@ -587,6 +592,32 @@ export default class Drawflow {
     this.canvas_y = (this.canvas_y / this.zoom_last_value) * this.zoom;
     this.zoom_last_value = this.zoom;
     this.precanvas.style.transform = "translate("+this.canvas_x+"px, "+this.canvas_y+"px) scale("+this.zoom+")";
+    this.updateGrid();
+  }
+
+  setGridBackground(on, size) {
+    this.grid_background = on;
+    if(size !== undefined) {
+      this.grid_size = size;
+    }
+    this.updateGrid();
+  }
+
+  // The canvas is scaled around its transform origin: canvas point 0 is at offset + origin * (1 - zoom) + pan
+  updateGrid(x = this.canvas_x, y = this.canvas_y) {
+    if(!this.precanvas) {
+      return;
+    }
+    this.container.classList.toggle('drawflow-grid', !!this.grid_background);
+    if(!this.grid_background) {
+      return;
+    }
+    const origin = getComputedStyle(this.precanvas).transformOrigin.split(' ').map(parseFloat);
+    const size = this.grid_size * this.zoom;
+    const style = this.container.style;
+    style.setProperty('--drawflow-grid-size', size + 'px');
+    style.setProperty('--drawflow-grid-x', this.precanvas.offsetLeft + origin[0] * (1 - this.zoom) + x + 'px');
+    style.setProperty('--drawflow-grid-y', this.precanvas.offsetTop + origin[1] * (1 - this.zoom) + y + 'px');
   }
   zoom_in() {
     if(this.zoom < this.zoom_max) {
@@ -1858,6 +1889,7 @@ export default class Drawflow {
     this.zoom = 1;
     this.zoom_last_value = 1;
     this.precanvas.style.transform = '';
+    this.updateGrid();
     this.import(this.drawflow, false);
   }
 

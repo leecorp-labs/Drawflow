@@ -1784,6 +1784,58 @@ export default class Drawflow {
     }
   }
 
+  // Moves a connection: from is { output_id, input_id, output_class, input_class } of an existing connection, to the
+  // keys that change. Both sides of the data are updated and the reroute points are kept. Returns false when a port
+  // does not exist or the new connection already exists
+  updateSingleConnection(from, to) {
+    const keys = ['output_id', 'input_id', 'output_class', 'input_class'];
+    const source = {};
+    const target = {};
+    keys.forEach(key => {
+      source[key] = String(from[key]);
+      target[key] = String(to[key] !== undefined ? to[key] : from[key]);
+    });
+    const moduleName = this.getModuleFromNodeId(source.output_id);
+    if(keys.every(key => source[key] === target[key]) || !moduleName
+      || this.getModuleFromNodeId(target.output_id) !== moduleName || this.getModuleFromNodeId(target.input_id) !== moduleName) {
+      return false;
+    }
+    const data = this.drawflow.drawflow[moduleName].data;
+    const find = (ids) => (data[ids.output_id].outputs[ids.output_class] || { connections: [] }).connections.find(item => String(item.node) === ids.input_id && item.output === ids.input_class);
+    const connection = find(source);
+    if(!connection || !data[target.output_id].outputs[target.output_class] || !data[target.input_id].inputs[target.input_class] || find(target)) {
+      return false;
+    }
+    const points = connection.points;
+    this.removeSingleConnection(source.output_id, source.input_id, source.output_class, source.input_class);
+    this.addConnection(target.output_id, target.input_id, target.output_class, target.input_class);
+    if(points && points.length) {
+      find(target).points = points;
+      if(this.reroute && moduleName === this.module) {
+        const ele = this.container.querySelector('.connection.node_in_node-' + target.input_id + '.node_out_node-' + target.output_id + '.' + target.output_class + '.' + target.input_class);
+        if(this.reroute_fix_curvature) {
+          points.forEach(() => {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.classList.add('main-path');
+            path.setAttributeNS(null, 'd', '');
+            ele.appendChild(path);
+          });
+        }
+        points.forEach(item => {
+          const point = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          point.classList.add('point');
+          point.setAttributeNS(null, 'cx', item.pos_x);
+          point.setAttributeNS(null, 'cy', item.pos_y);
+          point.setAttributeNS(null, 'r', this.reroute_width);
+          ele.appendChild(point);
+        });
+        this.updateConnectionNodes('node-' + target.output_id);
+      }
+    }
+    this.dispatch('connectionUpdated', { from: source, to: target });
+    return true;
+  }
+
   removeConnectionNodeId(id) {
     const idSearchIn = 'node_in_'+id;
     const idSearchOut = 'node_out_'+id;

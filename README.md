@@ -170,6 +170,9 @@ Parameter | Type | Default | Description
 `reroute_width` | Number | 6 | Width of reroute
 `line_path` | Number | 5 | Width of line
 `force_first_input` | Boolean | false | Force the first input to drop the connection on top of the node
+`auto_pan` | Boolean | false | Dragging a node or a new connection near the edge moves the canvas; the node stays under the pointer
+`auto_pan_margin` | Number | 40 | Distance from the edge where auto-pan starts, in px
+`auto_pan_speed` | Number | 12 | Maximum auto-pan speed, in px per frame
 `editor_mode` | Text | `edit` | `edit` for edit, `fixed` for nodes fixed but their input fields available, `view` for view only
 `zoom` | Number | 1 | Default zoom
 `zoom_max` | Number | 1.6 | Default zoom max

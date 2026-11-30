@@ -29,6 +29,10 @@ export default class Drawflow {
     this.line_path = 5;
     this.first_click = null;
     this.force_first_input = false;
+    // Dragging a node or a new connection near the edge moves the canvas
+    this.auto_pan = false;
+    this.auto_pan_margin = 40;
+    this.auto_pan_speed = 12;
     this.draggable_inputs = true;
     this.useuuid = false;
     this.parent = parent;
@@ -344,7 +348,7 @@ export default class Drawflow {
       var e_pos_x = e.clientX;
       var e_pos_y = e.clientY;
     }
-
+    this.last_pointer = { x: e_pos_x, y: e_pos_y };
 
     if(this.connection) {
       this.updateConnection(e_pos_x, e_pos_y);
@@ -415,7 +419,64 @@ export default class Drawflow {
       this.mouse_x = e_pos_x;
       this.mouse_y = e_pos_y;
     }
+    this.checkAutoPan(e_pos_x, e_pos_y);
     this.dispatch('mouseMove', {x: e_pos_x,y: e_pos_y });
+  }
+
+  // Speed grows from 0 at auto_pan_margin to auto_pan_speed at the edge
+  checkAutoPan(x, y) {
+    if(!this.auto_pan || !(this.drag || this.connection)) {
+      this.stopAutoPan();
+      return;
+    }
+    const rect = this.container.getBoundingClientRect();
+    const margin = this.auto_pan_margin;
+    const axis = (pos, min, max) => pos < min + margin ? -Math.min(1, (min + margin - pos) / margin) : (pos > max - margin ? Math.min(1, (pos - (max - margin)) / margin) : 0);
+    this.auto_pan_vector = { x: axis(x, rect.left, rect.right), y: axis(y, rect.top, rect.bottom) };
+    if(!this.auto_pan_vector.x && !this.auto_pan_vector.y) {
+      this.stopAutoPan();
+    } else if(!this.auto_pan_frame) {
+      this.auto_pan_frame = requestAnimationFrame(() => this.autoPanStep());
+    }
+  }
+
+  autoPanStep() {
+    this.auto_pan_frame = null;
+    const vector = this.auto_pan_vector;
+    if(!vector || !(this.drag || this.connection)) {
+      return;
+    }
+    const dx = Math.round(vector.x * this.auto_pan_speed);
+    const dy = Math.round(vector.y * this.auto_pan_speed);
+    if(dx || dy) {
+      this.canvas_x -= dx;
+      this.canvas_y -= dy;
+      this.precanvas.style.transform = "translate("+this.canvas_x+"px, "+this.canvas_y+"px) scale("+this.zoom+")";
+      this.dispatch('translate', { x: this.canvas_x, y: this.canvas_y });
+      this.auto_panned = true;
+      if(this.drag) {
+        // The node keeps its place under the pointer
+        const node = this.ele_selected;
+        const data = this.drawflow.drawflow[this.module].data[node.id.slice(5)];
+        data.pos_x = node.offsetLeft + dx / this.zoom;
+        data.pos_y = node.offsetTop + dy / this.zoom;
+        node.style.left = data.pos_x + 'px';
+        node.style.top = data.pos_y + 'px';
+        this.updateConnectionNodes(node.id);
+      }
+      if(this.connection && this.last_pointer) {
+        this.updateConnection(this.last_pointer.x, this.last_pointer.y);
+      }
+    }
+    this.auto_pan_frame = requestAnimationFrame(() => this.autoPanStep());
+  }
+
+  stopAutoPan() {
+    if(this.auto_pan_frame) {
+      cancelAnimationFrame(this.auto_pan_frame);
+    }
+    this.auto_pan_frame = null;
+    this.auto_pan_vector = null;
   }
 
   dragEnd(e) {
@@ -430,7 +491,7 @@ export default class Drawflow {
     }
 
     if(this.drag) {
-      if(this.pos_x_start != e_pos_x || this.pos_y_start != e_pos_y) {
+      if(this.pos_x_start != e_pos_x || this.pos_y_start != e_pos_y || this.auto_panned) {
         this.dispatch('nodeMoved', this.ele_selected.id.slice(5));
       }
     }
@@ -515,6 +576,8 @@ export default class Drawflow {
     this.connection = false;
     this.ele_selected = null;
     this.editor_selected = false;
+    this.stopAutoPan();
+    this.auto_panned = false;
 
     this.dispatch('mouseUp', e);
   }

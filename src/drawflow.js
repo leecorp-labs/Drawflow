@@ -29,6 +29,8 @@ export default class Drawflow {
     this.line_path = 5;
     this.first_click = null;
     this.force_first_input = false;
+    // true: changes made from code fire no event (see silently())
+    this.silent = false;
     this.draggable_inputs = true;
     this.useuuid = false;
     this.parent = parent;
@@ -1926,8 +1928,8 @@ export default class Drawflow {
    }
 
    dispatch (event, details) {
-       // Check if this event not exists
-       if (this.events[event] === undefined) {
+       // Check if this event not exists (or the editor is silent)
+       if (this.silent || this.events[event] === undefined) {
            // console.error(`This event: ${event} does not exist`);
            return false;
        }
@@ -1936,7 +1938,18 @@ export default class Drawflow {
        });
    }
 
-    getUuid() {
+    // Runs fn without firing events and returns its result
+  silently(fn) {
+    const previous = this.silent;
+    this.silent = true;
+    try {
+      return fn(this);
+    } finally {
+      this.silent = previous;
+    }
+  }
+
+  getUuid() {
         // http://www.ietf.org/rfc/rfc4122.txt
         var s = [];
         var hexDigits = "0123456789abcdef";

@@ -681,8 +681,9 @@ export default class Drawflow {
     precanvasHeightZoom = precanvasHeightZoom || 0;
     var path = this.connection_ele.children[0];
 
-    var line_x = this.ele_selected.offsetWidth/2 + (this.ele_selected.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-    var line_y = this.ele_selected.offsetHeight/2 + (this.ele_selected.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
+    const start = this.portAnchor(this.ele_selected.closest('.drawflow-node'), this.ele_selected.classList[1]);
+    var line_x = start.x;
+    var line_y = start.y;
 
     var x = eX * ( this.precanvas.clientWidth / (this.precanvas.clientWidth * this.zoom)) - (this.precanvas.getBoundingClientRect().x *  ( this.precanvas.clientWidth / (this.precanvas.clientWidth * this.zoom)) );
     var y = eY * ( this.precanvas.clientHeight / (this.precanvas.clientHeight * this.zoom)) - (this.precanvas.getBoundingClientRect().y *  ( this.precanvas.clientHeight / (this.precanvas.clientHeight * this.zoom)) );
@@ -735,323 +736,65 @@ export default class Drawflow {
     }
   }
 
+  // Box of an element in canvas pixels (zoom and pan removed)
+  canvasBox(ele) {
+    const rect = ele.getBoundingClientRect();
+    const canvas = this.precanvas.getBoundingClientRect();
+    const scale_x = (this.precanvas.clientWidth / (this.precanvas.clientWidth * this.zoom)) || 0;
+    const scale_y = (this.precanvas.clientHeight / (this.precanvas.clientHeight * this.zoom)) || 0;
+    return { x: (rect.x - canvas.x) * scale_x, y: (rect.y - canvas.y) * scale_y, width: ele.offsetWidth, height: ele.offsetHeight };
+  }
+
+  // Element where a port is drawn
+  portElement(nodeEle, portClass) {
+    return nodeEle.querySelector('.' + portClass);
+  }
+
+  // Point where a connection meets a port
+  portAnchor(nodeEle, portClass) {
+    const box = this.canvasBox(this.portElement(nodeEle, portClass));
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+
+  // Center of a reroute point
+  pointCenter(point) {
+    const box = this.canvasBox(point);
+    return { x: box.x + this.reroute_width, y: box.y + this.reroute_width };
+  }
+
+  // Path of one connection, with its reroute points
+  redrawConnection(svg) {
+    const list = svg.classList;
+    const out_node = this.container.querySelector('#' + list[2].slice(9));
+    const in_node = this.container.querySelector('#' + list[1].slice(8));
+    if(!out_node || !in_node) {
+      return;
+    }
+    const start = this.portAnchor(out_node, list[3]);
+    const end = this.portAnchor(in_node, list[4]);
+    const points = Array.from(svg.querySelectorAll('.point')).map(point => this.pointCenter(point));
+    if(points.length === 0) {
+      svg.children[0].setAttributeNS(null, 'd', this.createCurvature(start.x, start.y, end.x, end.y, this.curvature, 'openclose'));
+      return;
+    }
+    const stops = [start].concat(points, [end]);
+    const paths = [];
+    for(let i = 0; i < stops.length - 1; i++) {
+      const type = i === 0 ? 'open' : (i === stops.length - 2 ? 'close' : 'other');
+      const curvature = type === 'other' ? this.reroute_curvature : this.reroute_curvature_start_end;
+      paths.push(this.createCurvature(stops[i].x, stops[i].y, stops[i + 1].x, stops[i + 1].y, curvature, type));
+    }
+    if(this.reroute_fix_curvature) {
+      paths.forEach((d, i) => svg.children[i].setAttributeNS(null, 'd', d));
+    } else {
+      svg.children[0].setAttributeNS(null, 'd', paths.join(''));
+    }
+  }
+
+  // Redraws every connection of a node
   updateConnectionNodes(id) {
-
-    // Aquí nos quedamos;
-    const idSearch = 'node_in_'+id;
-    const idSearchOut = 'node_out_'+id;
-    var line_path = this.line_path/2;
-    const container = this.container;
-    const precanvas = this.precanvas;
-    const curvature = this.curvature;
-    const createCurvature = this.createCurvature;
-    const reroute_curvature = this.reroute_curvature;
-    const reroute_curvature_start_end = this.reroute_curvature_start_end;
-    const reroute_fix_curvature = this.reroute_fix_curvature;
-    const rerouteWidth = this.reroute_width;
-    const zoom = this.zoom;
-    let precanvasWitdhZoom = precanvas.clientWidth / (precanvas.clientWidth * zoom);
-    precanvasWitdhZoom = precanvasWitdhZoom || 0;
-    let precanvasHeightZoom = precanvas.clientHeight / (precanvas.clientHeight * zoom);
-    precanvasHeightZoom = precanvasHeightZoom || 0;
-
-    const elemsOut = container.querySelectorAll(`.${idSearchOut}`);
-
-    Object.keys(elemsOut).map(function(item, index) {
-      if(elemsOut[item].querySelector('.point') === null) {
-
-        var elemtsearchId_out = container.querySelector(`#${id}`);
-
-        var id_search = elemsOut[item].classList[1].replace('node_in_', '');
-        var elemtsearchId = container.querySelector(`#${id_search}`);
-
-        var elemtsearch = elemtsearchId.querySelectorAll('.'+elemsOut[item].classList[4])[0]
-
-        var eX = elemtsearch.offsetWidth/2 + (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-        var eY = elemtsearch.offsetHeight/2 + (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-
-        var elemtsearchOut = elemtsearchId_out.querySelectorAll('.'+elemsOut[item].classList[3])[0]
-
-        var line_x =  elemtsearchOut.offsetWidth/2 + (elemtsearchOut.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-        var line_y =  elemtsearchOut.offsetHeight/2 + (elemtsearchOut.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-
-        var x = eX;
-        var y = eY;
-
-        const lineCurve = createCurvature(line_x, line_y, x, y, curvature, 'openclose');
-        elemsOut[item].children[0].setAttributeNS(null, 'd', lineCurve );
-      } else {
-        const points = elemsOut[item].querySelectorAll('.point');
-        let linecurve = '';
-        const reoute_fix = [];
-        points.forEach((item, i) => {
-          if(i === 0 && ((points.length -1) === 0)) {
-
-            var elemtsearchId_out = container.querySelector(`#${id}`);
-            var elemtsearch = item;
-
-            var eX =  (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var eY =  (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
-
-            var elemtsearchOut = elemtsearchId_out.querySelectorAll('.'+item.parentElement.classList[3])[0]
-            var line_x =  elemtsearchOut.offsetWidth/2 + (elemtsearchOut.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-            var line_y =  elemtsearchOut.offsetHeight/2 + (elemtsearchOut.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature_start_end, 'open');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-
-            var elemtsearchId_out = item;
-            var id_search = item.parentElement.classList[1].replace('node_in_', '');
-            var elemtsearchId = container.querySelector(`#${id_search}`);
-            var elemtsearch = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
-
-            var elemtsearchIn = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
-            var eX =  elemtsearchIn.offsetWidth/2 + (elemtsearchIn.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-            var eY =  elemtsearchIn.offsetHeight/2 + (elemtsearchIn.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-
-
-            var line_x = (elemtsearchId_out.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var line_y = (elemtsearchId_out.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature_start_end, 'close');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-
-          } else if(i === 0) {
-
-            var elemtsearchId_out = container.querySelector(`#${id}`);
-            var elemtsearch = item;
-
-            var eX = (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var eY = (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
-
-            var elemtsearchOut = elemtsearchId_out.querySelectorAll('.'+item.parentElement.classList[3])[0]
-            var line_x =  elemtsearchOut.offsetWidth/2 + (elemtsearchOut.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-            var line_y =  elemtsearchOut.offsetHeight/2 + (elemtsearchOut.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature_start_end, 'open');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-
-            // SECOND
-            var elemtsearchId_out = item;
-            var elemtsearch = points[i+1];
-
-            var eX = (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var eY = (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
-            var line_x = (elemtsearchId_out.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var line_y = (elemtsearchId_out.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature, 'other');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-
-          } else if (i === (points.length -1)) {
-
-            var elemtsearchId_out = item;
-
-            var id_search = item.parentElement.classList[1].replace('node_in_', '');
-            var elemtsearchId = container.querySelector(`#${id_search}`);
-            var elemtsearch = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
-
-            var elemtsearchIn = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
-            var eX =  elemtsearchIn.offsetWidth/2 + (elemtsearchIn.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-            var eY =  elemtsearchIn.offsetHeight/2 + (elemtsearchIn.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-            var line_x = (elemtsearchId_out.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * (precanvas.clientWidth / (precanvas.clientWidth * zoom)) + rerouteWidth;
-            var line_y = (elemtsearchId_out.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * (precanvas.clientHeight / (precanvas.clientHeight * zoom)) + rerouteWidth;
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature_start_end, 'close');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-
-          } else {
-            var elemtsearchId_out = item;
-            var elemtsearch = points[i+1];
-
-            var eX = (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * (precanvas.clientWidth / (precanvas.clientWidth * zoom)) + rerouteWidth;
-            var eY = (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * (precanvas.clientHeight / (precanvas.clientHeight * zoom)) +rerouteWidth;
-            var line_x = (elemtsearchId_out.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * (precanvas.clientWidth / (precanvas.clientWidth * zoom)) + rerouteWidth;
-            var line_y = (elemtsearchId_out.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * (precanvas.clientHeight / (precanvas.clientHeight * zoom)) + rerouteWidth;
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature, 'other');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-          }
-
-        });
-        if(reroute_fix_curvature) {
-          reoute_fix.forEach((itempath, i) => {
-            elemsOut[item].children[i].setAttributeNS(null, 'd', itempath);
-          });
-
-        } else {
-          elemsOut[item].children[0].setAttributeNS(null, 'd', linecurve);
-        }
-
-      }
-    })
-
-    const elems = container.querySelectorAll(`.${idSearch}`);
-    Object.keys(elems).map(function(item, index) {
-
-      if(elems[item].querySelector('.point') === null) {
-        var elemtsearchId_in = container.querySelector(`#${id}`);
-
-        var id_search = elems[item].classList[2].replace('node_out_', '');
-        var elemtsearchId = container.querySelector(`#${id_search}`);
-        var elemtsearch = elemtsearchId.querySelectorAll('.'+elems[item].classList[3])[0]
-
-        var line_x = elemtsearch.offsetWidth/2 + (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-        var line_y = elemtsearch.offsetHeight/2 + (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-
-        var elemtsearchId_in = elemtsearchId_in.querySelectorAll('.'+elems[item].classList[4])[0]
-        var x = elemtsearchId_in.offsetWidth/2 + (elemtsearchId_in.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-        var y = elemtsearchId_in.offsetHeight/2 + (elemtsearchId_in.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-
-        const lineCurve = createCurvature(line_x, line_y, x, y, curvature, 'openclose');
-        elems[item].children[0].setAttributeNS(null, 'd', lineCurve );
-
-      } else {
-        const points = elems[item].querySelectorAll('.point');
-        let linecurve = '';
-        const reoute_fix = [];
-        points.forEach((item, i) => {
-          if(i === 0 && ((points.length -1) === 0)) {
-
-            var elemtsearchId_out = container.querySelector(`#${id}`);
-            var elemtsearch = item;
-
-            var line_x = (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var line_y = (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom +rerouteWidth;
-
-            var elemtsearchIn = elemtsearchId_out.querySelectorAll('.'+item.parentElement.classList[4])[0]
-            var eX =  elemtsearchIn.offsetWidth/2 + (elemtsearchIn.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-            var eY =  elemtsearchIn.offsetHeight/2 + (elemtsearchIn.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature_start_end, 'close');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-
-            var elemtsearchId_out = item;
-            var id_search = item.parentElement.classList[2].replace('node_out_', '');
-            var elemtsearchId = container.querySelector(`#${id_search}`);
-            var elemtsearch = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[3])[0]
-
-            var elemtsearchOut = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[3])[0]
-            var line_x =  elemtsearchOut.offsetWidth/2 + (elemtsearchOut.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-            var line_y =  elemtsearchOut.offsetHeight/2 + (elemtsearchOut.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-
-            var eX = (elemtsearchId_out.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var eY = (elemtsearchId_out.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature_start_end, 'open');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-
-
-          } else if(i === 0) {
-            // FIRST
-            var elemtsearchId_out = item;
-            var id_search = item.parentElement.classList[2].replace('node_out_', '');
-            var elemtsearchId = container.querySelector(`#${id_search}`);
-            var elemtsearch = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[3])[0]
-            var elemtsearchOut = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[3])[0]
-            var line_x =  elemtsearchOut.offsetWidth/2 + (elemtsearchOut.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-            var line_y =  elemtsearchOut.offsetHeight/2 + (elemtsearchOut.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-
-            var eX = (elemtsearchId_out.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var eY = (elemtsearchId_out.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature_start_end, 'open');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-
-            // SECOND
-            var elemtsearchId_out = item;
-            var elemtsearch = points[i+1];
-
-            var eX = (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var eY = (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom +rerouteWidth;
-            var line_x = (elemtsearchId_out.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var line_y = (elemtsearchId_out.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature, 'other');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-
-          } else if (i === (points.length -1)) {
-
-            var elemtsearchId_out = item;
-
-            var id_search = item.parentElement.classList[1].replace('node_in_', '');
-            var elemtsearchId = container.querySelector(`#${id_search}`);
-            var elemtsearch = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
-
-            var elemtsearchIn = elemtsearchId.querySelectorAll('.'+item.parentElement.classList[4])[0]
-            var eX =  elemtsearchIn.offsetWidth/2 + (elemtsearchIn.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom;
-            var eY =  elemtsearchIn.offsetHeight/2 + (elemtsearchIn.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom;
-
-            var line_x = (elemtsearchId_out.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var line_y = (elemtsearchId_out.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature_start_end, 'close');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-
-          } else {
-
-            var elemtsearchId_out = item;
-            var elemtsearch = points[i+1];
-
-            var eX = (elemtsearch.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var eY = (elemtsearch.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom +rerouteWidth;
-            var line_x = (elemtsearchId_out.getBoundingClientRect().x - precanvas.getBoundingClientRect().x ) * precanvasWitdhZoom + rerouteWidth;
-            var line_y = (elemtsearchId_out.getBoundingClientRect().y - precanvas.getBoundingClientRect().y ) * precanvasHeightZoom + rerouteWidth;
-            var x = eX;
-            var y = eY;
-
-            var lineCurveSearch = createCurvature(line_x, line_y, x, y, reroute_curvature, 'other');
-            linecurve += lineCurveSearch;
-            reoute_fix.push(lineCurveSearch);
-          }
-
-        });
-        if(reroute_fix_curvature) {
-          reoute_fix.forEach((itempath, i) => {
-            elems[item].children[i].setAttributeNS(null, 'd', itempath);
-          });
-
-        } else {
-          elems[item].children[0].setAttributeNS(null, 'd', linecurve);
-        }
-
-      }
-    })
+    const connections = new Set(this.container.querySelectorAll('.node_out_' + id + ', .node_in_' + id));
+    connections.forEach(svg => this.redrawConnection(svg));
   }
 
   dblclick(e) {

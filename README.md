@@ -217,6 +217,8 @@ Parameter | Type | Description
 
 You can use the attribute `df-*` in **inputs, textarea or select** to synchronize with the node data and **contenteditable**.
 
+Any element of the node HTML can be a port: `<p data-drawflow-port="input_2">Text</p>`. The line meets the side of the element, releasing a connection over it connects to that input, pressing on an output element starts a connection, and the dot of that port is hidden.
+
 Atrributs multiples parents support `df-*-*...`
 
 ### Node example

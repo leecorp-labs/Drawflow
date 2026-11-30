@@ -195,7 +195,11 @@ export default class Drawflow {
         this.contextmenuDel();
       }
 
-      if(e.target.closest(".drawflow_content_node") != null) {
+      // A content port of an output starts a connection like its dot
+      const content_output = this.contentPortAt(e.target, 'output');
+      if(content_output) {
+        this.ele_selected = content_output;
+      } else if(e.target.closest(".drawflow_content_node") != null) {
         this.ele_selected = e.target.closest(".drawflow_content_node").parentElement;
       }
     }
@@ -239,7 +243,7 @@ export default class Drawflow {
           this.removeReouteConnectionSelected();
           this.connection_selected = null;
         }
-        this.drawConnection(e.target);
+        this.drawConnection(this.ele_selected);
         break;
       case 'parent-drawflow':
         if(this.node_selected != null) {
@@ -448,6 +452,11 @@ export default class Drawflow {
       this.editor_selected = false;
     }
     if(this.connection === true) {
+      // Released over a content port: the same as over its dot
+      const content_input = this.contentPortAt(ele_last, 'input');
+      if(content_input) {
+        ele_last = content_input;
+      }
       if(ele_last.classList[0] === 'input' || (this.force_first_input && (ele_last.closest(".drawflow_content_node") != null || ele_last.classList[0] === 'drawflow-node'))) {
 
         if(this.force_first_input && (ele_last.closest(".drawflow_content_node") != null || ele_last.classList[0] === 'drawflow-node')) {
@@ -745,15 +754,38 @@ export default class Drawflow {
     return { x: (rect.x - canvas.x) * scale_x, y: (rect.y - canvas.y) * scale_y, width: ele.offsetWidth, height: ele.offsetHeight };
   }
 
-  // Element where a port is drawn
+  // Element where a port is drawn: an element of the node content marked data-drawflow-port, or the port dot
   portElement(nodeEle, portClass) {
-    return nodeEle.querySelector('.' + portClass);
+    return nodeEle.querySelector('.drawflow_content_node [data-drawflow-port="' + portClass + '"]') || nodeEle.querySelector('.' + portClass);
   }
 
-  // Point where a connection meets a port
+  // Point where a connection meets a port: the center of a dot; the middle of the side of a content port
+  // (left for inputs, right for outputs)
   portAnchor(nodeEle, portClass) {
-    const box = this.canvasBox(this.portElement(nodeEle, portClass));
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const ele = this.portElement(nodeEle, portClass);
+    const box = this.canvasBox(ele);
+    if(!ele.hasAttribute('data-drawflow-port')) {
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }
+    return { x: portClass.startsWith('input_') ? box.x : box.x + box.width, y: box.y + box.height / 2 };
+  }
+
+  // Ports of the content get the class drawflow-content-port on their dot, which the CSS hides
+  markContentPorts(nodeEle) {
+    if(!nodeEle) {
+      return;
+    }
+    const names = Array.from(nodeEle.querySelectorAll('.drawflow_content_node [data-drawflow-port]')).map(ele => ele.getAttribute('data-drawflow-port'));
+    nodeEle.querySelectorAll('.inputs > .input, .outputs > .output').forEach(dot => {
+      dot.classList.toggle('drawflow-content-port', names.includes(dot.classList[1]));
+    });
+  }
+
+  // The port dot of a content port under the pointer (kind 'input' or 'output'), or null
+  contentPortAt(ele, kind) {
+    const port = ele && ele.closest ? ele.closest('[data-drawflow-port^="' + kind + '_"]') : null;
+    const node = port && port.closest('.drawflow-node');
+    return node ? node.querySelector('.' + kind + 's > .' + port.getAttribute('data-drawflow-port')) : null;
   }
 
   // Center of a reroute point
@@ -793,6 +825,7 @@ export default class Drawflow {
 
   // Redraws every connection of a node
   updateConnectionNodes(id) {
+    this.markContentPorts(this.container.querySelector('#' + id));
     const connections = new Set(this.container.querySelectorAll('.node_out_' + id + ', .node_in_' + id));
     connections.forEach(svg => this.redrawConnection(svg));
   }
@@ -1032,6 +1065,7 @@ export default class Drawflow {
     node.style.left = ele_pos_x + "px";
     parent.appendChild(node);
     this.precanvas.appendChild(parent);
+    this.markContentPorts(node);
     var json = {
       id: newNodeId,
       name: name,
@@ -1169,6 +1203,7 @@ export default class Drawflow {
     node.style.left = dataNode.pos_x + "px";
     parent.appendChild(node);
     this.precanvas.appendChild(parent);
+    this.markContentPorts(node);
   }
 
   addRerouteImport(dataNode) {

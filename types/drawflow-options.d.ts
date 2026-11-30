@@ -42,4 +42,26 @@ export interface DrawflowOptions {
     history_limit: number;
     /** Cleans the HTML of nodes before it is written into the page (addNode and import). @default null */
     sanitize_html: ((html: string) => string) | null;
+    /** df-* fields bound to the node data; false: typing does not change data, data does not fill fields. @default true */
+    bind_fields: boolean;
+    /** df-* on elements without a value (p, span) shows the data as text. @default false */
+    bind_text: boolean;
+    /** Grid in the background that follows pan and zoom. @default false */
+    grid_background: boolean;
+    /** Grid size when snap_grid is 0. @default 20 */
+    grid_size: number;
+    /** Dragging a node or a new connection near the edge moves the canvas. @default false */
+    auto_pan: boolean;
+    /** Distance from the edge where auto-pan starts, in px. @default 40 */
+    auto_pan_margin: number;
+    /** Maximum auto-pan speed, in px per frame. @default 12 */
+    auto_pan_speed: number;
+    /** Several connections on one port are spread along it. @default false */
+    connection_spread: boolean;
+    /** Distance between spread connections, in px. @default 10 */
+    connection_spread_gap: number;
+    /** Vue nodes receive the node data as props. @default false */
+    vue_data_props: boolean;
+    /** Changes fire no event (see silently()). @default false */
+    silent: boolean;
 }

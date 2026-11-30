@@ -151,5 +151,6 @@ export interface DrawflowEvents {
     on(eventName: "nodePositionChanged", callback: (event: { id: string; pos_x: number; pos_y: number }) => void): void;
     on(eventName: "nodeHtmlChanged", callback: (event: string) => void): void;
     on(eventName: "connectionDblClick", callback: (event: ConnectionEvent) => void): void;
+    on(eventName: "connectionUpdated", callback: (event: { from: ConnectionEvent; to: ConnectionEvent }) => void): void;
     on(eventName: string, callback: (event: any) => void): void;
 }

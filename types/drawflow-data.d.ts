@@ -58,6 +58,14 @@ export interface ConnectionEvent {
     input_class: string;
 }
 
+/** A connection, by its ends; node ids as 5, '5' or 'node-5' */
+export interface ConnectionRef {
+    output_id: string | number;
+    input_id: string | number;
+    output_class: string;
+    input_class: string;
+}
+
 export interface ConnectionStartEvent {
     /**
      * outputNodeId

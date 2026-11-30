@@ -7,7 +7,7 @@ import { DrawflowEvents } from "./drawflow-events";
 import { DrawflowOptions } from "./drawflow-options";
 import {
     AutoLayoutOptions, ConnectionArrow, ConnectionDirection, DrawFlowEditorMode, DrawflowExport,
-    DrawflowNode, PreviewOptions, ZoomFitOptions,
+    ConnectionRef, DrawflowNode, PreviewOptions, ZoomFitOptions,
 } from "./drawflow-data";
 
 export * from "./drawflow-data";
@@ -478,6 +478,12 @@ declare class Drawflow {
     addReroutePoint(id_output: string | number, id_input: string | number, output_class: string, input_class: string, pos_x: number, pos_y: number, index?: number): boolean;
     /** Ends a drag in progress (the editor calls it when the window loses the focus) */
     cancelPointer(): boolean;
+    /** Moves a connection to other ports or nodes, keeping its label and reroute points */
+    updateSingleConnection(from: ConnectionRef, to: Partial<ConnectionRef>): boolean;
+    /** Turns the background grid on or off */
+    setGridBackground(on: boolean, size?: number): void;
+    /** Runs fn without firing events; with history, the result is one undo step */
+    silently<T>(fn: (editor: Drawflow) => T): T;
 }
 
 // Options of the fork and the on() overloads, declared in their own files and merged into the class

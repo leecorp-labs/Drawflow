@@ -19,6 +19,7 @@ export default {
     this.canvas_y = (this.canvas_y / this.zoom_last_value) * this.zoom;
     this.zoom_last_value = this.zoom;
     this.precanvas.style.transform = "translate("+this.canvas_x+"px, "+this.canvas_y+"px) scale("+this.zoom+")";
+    this.updateGrid();
   },
 
   zoom_in() {
@@ -51,6 +52,33 @@ export default {
     this.canvas_y = y;
     this.dispatch('translate', { x: x, y: y });
     this.precanvas.style.transform = "translate("+this.canvas_x+"px, "+this.canvas_y+"px) scale("+this.zoom+")";
+    this.updateGrid();
+  },
+
+  // Grid in the background of the container, following pan and zoom. The canvas is scaled around its
+  // transform origin, so canvas point 0 is at offset + origin * (1 - zoom) + pan
+  setGridBackground(on, size) {
+    this.grid_background = on;
+    if(size !== undefined) {
+      this.grid_size = size;
+    }
+    this.updateGrid();
+  },
+
+  updateGrid(x = this.canvas_x, y = this.canvas_y) {
+    if(!this.precanvas) {
+      return;
+    }
+    this.container.classList.toggle('drawflow-grid', !!this.grid_background);
+    if(!this.grid_background) {
+      return;
+    }
+    const origin = getComputedStyle(this.precanvas).transformOrigin.split(' ').map(parseFloat);
+    const size = (this.snap_grid > 0 ? this.snap_grid : this.grid_size) * this.zoom;
+    const style = this.container.style;
+    style.setProperty('--drawflow-grid-size', size + 'px');
+    style.setProperty('--drawflow-grid-x', this.precanvas.offsetLeft + origin[0] * (1 - this.zoom) + x + 'px');
+    style.setProperty('--drawflow-grid-y', this.precanvas.offsetTop + origin[1] * (1 - this.zoom) + y + 'px');
   },
 
   // Zoom and pan so that every node (with its ports and connections) fits in the editor

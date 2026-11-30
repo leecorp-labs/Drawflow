@@ -24,13 +24,16 @@ For what the library does, see the [manual](docs/MANUAL.md); for the public API,
 | `interactions.js` | Mouse, touch and keyboard handlers: `click`, `position` (move), `dragEnd`, `contextmenu`, `key`, `dblclick`, pinch zoom |
 | `nodes.js` | Nodes: `addNode`, `addNodeImport` (drawing from data), `df-*` field binding, `sanitize_html`, removal, locking |
 | `ports.js` | Inputs and outputs: add, remove and renumber them, keeping their connections |
-| `connections.js` | Connections: drawing, `addConnection`, `updateConnectionNodes` (redraw of the lines of a node), validation and removal |
+| `connections.js` | Connections: drawing a new one, `addConnection`, validation and removal |
+| `anchors.js` | Where lines meet the nodes: port dots, ports in the node content (`data-drawflow-port`), `connection_spread`, and `updateConnectionNodes` (redraw of the lines of a node) |
+| `rewire.js` | `updateSingleConnection`: moving a connection between ports |
+| `autopan.js` | Auto-pan near the edge while dragging |
 | `curves.js` | SVG paths: `createCurvature` (horizontal and vertical), backward loop |
 | `reroute.js` | Reroute points: create, remove, draw from data |
 | `arrows.js` | SVG markers for arrows, `setConnectionArrow`, `setConnectionDirection` |
 | `labels.js` | Text on connections |
 | `data.js` | Modules, `export`, `import` and the repair of imported connections |
-| `view.js` | Zoom, pan, `zoomFit`, `centerNode` |
+| `view.js` | Zoom, pan, `zoomFit`, `centerNode`, background grid |
 | `layout.js` | `autoLayout` with dagre, passed in by the application |
 | `selection.js` | Single and multiple selection, selection box, snap to grid and node bounds |
 | `history.js` | Undo and redo |
@@ -90,7 +93,10 @@ nothing.
 ### Moving a node
 
 `position` moves the dragged nodes (`dragNodes`, with grid and bounds) and calls `updateConnectionNodes` for each
-one, which measures the ports in the page (`getBoundingClientRect`) and rebuilds every path of the node.
+one. For every connection of the node, `redrawConnection` takes the anchor of each end (`portAnchor`: the center of a
+dot, or the side of a content port, measured in the page with `getBoundingClientRect`), adds the spread offset and
+the reroute points, and rebuilds the paths. Near the edge, `checkAutoPan` starts a loop that pans and moves the
+dragged nodes by the same amount.
 `dragEnd` writes the positions and fires `nodeMoved`.
 
 ### Import
@@ -140,10 +146,7 @@ snapshot of all modules (`history_limit` steps). Undo and redo `import` a snapsh
 
 Signals from `harpia code lint src` (harpia's default limits), kept as they are until a refactor is planned:
 
-- `updateConnectionNodes` (`connections.js`, about 320 lines) repeats the same measurement code for each case of
-  reroute points.
 - `click` in `interactions.js` has a cyclomatic complexity of 44; `key`, `dragEnd` and `start` are above 15.
 - `var` is still used in most of the code inherited from the original (279 places in `src/`).
-- The `insertObjectkeys` helper is repeated three times in `nodes.js`.
-- `interactions.js` (522 lines) and `connections.js` (536 lines) are above the 500-line alert of the project rule.
+- `interactions.js` (522 lines) is above the 500-line alert of the project rule.
 - The connection identity depends on the order of the classes of its `svg` (see [DOM model](#dom-model)).

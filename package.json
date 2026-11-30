@@ -1,6 +1,6 @@
 {
   "name": "drawflow",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Flow editor for the browser: nodes, ports and connections, without dependencies",
   "main": "dist/drawflow.min.js",
   "scripts": {
@@ -11,7 +11,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/vanlee-araujo/Drawflow.git"
+    "url": "https://github.com/leecorp-labs/Drawflow.git"
   },
   "keywords": [
     "flow",
@@ -25,9 +25,9 @@
   "author": "Jero Soler",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/vanlee-araujo/Drawflow/issues"
+    "url": "https://github.com/leecorp-labs/Drawflow/issues"
   },
-  "homepage": "https://github.com/vanlee-araujo/Drawflow#readme",
+  "homepage": "https://github.com/leecorp-labs/Drawflow#readme",
   "devDependencies": {
     "@dagrejs/dagre": "1.1.4",
     "gulp": "^5.0.0",

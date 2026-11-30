@@ -1,5 +1,16 @@
 // Selecting and dragging nodes
 export default {
+  // Press on the resize corner of a textarea: it resizes the field, it does not drag the node
+  isResizeHandle(e) {
+    const ele = e.target;
+    if(!ele || ele.tagName !== 'TEXTAREA' || getComputedStyle(ele).resize === 'none') {
+      return false;
+    }
+    const point = e.touches ? e.touches[0] : e;
+    const rect = ele.getBoundingClientRect();
+    return point.clientX >= rect.right - 16 && point.clientY >= rect.bottom - 16;
+  },
+
   isTyping(ele) {
     return ele != null && (ele.tagName === 'INPUT' || ele.tagName === 'TEXTAREA' || ele.tagName === 'SELECT' || ele.hasAttribute('contenteditable'));
   },

@@ -1,6 +1,7 @@
 # Proposals
 
-Ideas under analysis, not approved yet. An approved proposal moves to the [roadmap](ROADMAP.md).
+Ideas under analysis, not approved yet. An approved proposal moves to the [roadmap](ROADMAP.md); a refused one, to
+[NON-GOALS.md](NON-GOALS.md).
 Issue and pull request numbers refer to the [original project](https://github.com/jerosoler/Drawflow).
 
 ## Survey of the forks (2026-11-20)
@@ -35,6 +36,12 @@ where it appears; *done* means this project already has it.
 | `updateNodeHtmlFromId` | brneas |
 | `addReroutePoint` | phosph |
 | Security policy (`SECURITY.md`); API documented in the TypeScript declarations | AbdulElahOthmanGwaith, corneil |
+| `updateSingleConnection` | illusorium-studios |
+| `bind_fields`, `bind_text` (df-* on p and span), `vue_data_props` | InDebted-Receive, zunayed-relisource, kellerkind87, LordDeatHunter |
+| Auto-pan near the edge, background grid that follows the canvas | hawwwran-simpleway |
+| Resizable textareas | brneas |
+| Silent mode (`silently`) | signait, phosph |
+| Ports inside the node content, spread of connections on a port | asked in this project |
 | Prevent cycles, one connection per output | delgalaenza, sbglasius: possible with `connection_validator` (example in the manual) |
 
 ### Connections and ports
@@ -51,27 +58,19 @@ where it appears; *done* means this project already has it.
   *Labels on inputs and outputs*.
 - **Named (wireless) connections** (hawwwran-simpleway): a port connected to another by a signal name, without a
   line.
-- **`updateSingleConnection`** (illusorium-studios/PipeDrawflow): move a connection to another port.
 
 ### Nodes and data
 
-- **Custom node id in `addNode`** (Wolf-Byte, fabrice8), today only sequential numbers or `useuuid`.
 - **Node content as an element** (n2ref; original #932): already listed in the roadmap review.
-- **Pass the node data to Vue components as props** (kellerkind87, LordDeatHunter; original #485, #486).
 - **Render function as `typenode`** (signait): a function that draws the node content, for React, Svelte or others
   without Vue-specific code.
-- **Data binding on text elements** (zunayed-relisource): `df-*` on `p` and `span`, shown as text.
-- **Option to turn off field binding** (InDebted-Receive).
 - **Ids as numbers in events** (kokmok). Conflicts with the current rule (ids as text, except in `nodeCreated`);
   changing it would break applications. Not recommended.
 
 ### Interaction and view
 
-- **Auto-pan near the edge** while dragging a node or a connection (hawwwran-simpleway).
 - **Trackpad and two-finger pan** (InDebted-Receive): scroll to pan, pinch to zoom.
-- **Grid background that follows the canvas** (hawwwran-simpleway), to go with `snap_grid`.
 - **Highlight of the nodes connected to the selected one; search of nodes** (DanieleMarrone).
-- **Resizable textareas inside nodes** (brneas).
 
 ### Performance and robustness
 
@@ -79,7 +78,6 @@ where it appears; *done* means this project already has it.
   to the roadmap item *Faster import*.
 - **Connection identity without class positions** (hawwwran-simpleway): read the ids of a connection from data
   attributes instead of `classList[1..4]` (see [Architecture](ARCHITECTURE.md#known-technical-debt)).
-- **Silent mode** (signait, phosph): change the editor from code without firing events.
 
 ### Code and project
 

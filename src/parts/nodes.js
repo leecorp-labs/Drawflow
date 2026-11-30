@@ -1,10 +1,12 @@
 // Nodes and their data (the inputs and outputs are in ports.js)
-// df-* fields: checkbox and radio use checked, the others value
+// df-* fields: checkbox and radio use checked, contenteditable its text, the others value
 function setFieldValue(ele, value) {
   if(ele.type === 'checkbox') {
     ele.checked = value === true || value === 'true' || value === 'on';
   } else if(ele.type === 'radio') {
     ele.checked = String(ele.value) === String(value);
+  } else if(ele.isContentEditable) {
+    ele.innerText = value;
   } else {
     ele.value = value;
   }
@@ -18,6 +20,34 @@ export default {
   // HTML written into a node: passed through sanitize_html when the application gives one
   nodeHtml(html) {
     return typeof this.sanitize_html === 'function' ? this.sanitize_html(html) : html;
+  },
+
+  // Writes the data of a node into its df-* fields; nested keys use dashes (df-config-url is data.config.url).
+  // bind_fields false: nothing is written. bind_text: elements without a value (p, span) show it as text
+  fillNodeFields(content, data, prefix = '') {
+    if(!this.bind_fields || data === null || data === undefined) {
+      return;
+    }
+    Object.entries(data).forEach(([key, value]) => {
+      const name = prefix + key;
+      if(value !== null && typeof value === 'object') {
+        this.fillNodeFields(content, value, name + '-');
+        return;
+      }
+      content.querySelectorAll('[df-' + CSS.escape(name) + ']').forEach(ele => {
+        if(this.bind_text && !ele.isContentEditable && !('value' in ele)) {
+          ele.textContent = value;
+        } else {
+          setFieldValue(ele, value);
+        }
+      });
+    });
+  },
+
+  // Props of a registered Vue component; with vue_data_props, the node data is passed as props too
+  vueProps(name, data) {
+    const props = this.noderegister[name].props;
+    return this.vue_data_props ? Object.assign({}, props, data) : props;
   },
 
   getNodeFromId(id) {
@@ -82,6 +112,7 @@ export default {
     if(this.module === moduleName) {
       this.container.querySelector('#node-' + id + ' .drawflow_content_node').innerHTML = this.nodeHtml(html);
       this.updateNodeDataFromId(id, node.data);
+      this.markContentPorts(this.container.querySelector('#node-' + id));
       this.updateConnectionNodes('node-' + id);
     }
     this.dispatch('nodeHtmlChanged', id);
@@ -154,7 +185,7 @@ export default {
     } else {
       if(parseInt(this.render.version) === 3 ) {
         //Vue 3
-        let wrapper = this.render.h(this.noderegister[html].html, this.noderegister[html].props, this.noderegister[html].options);
+        let wrapper = this.render.h(this.noderegister[html].html, this.vueProps(html, data), this.noderegister[html].options);
         wrapper.appContext = this.parent;
         this.render.render(wrapper,content);
 
@@ -162,7 +193,7 @@ export default {
         // Vue 2
         let wrapper = new this.render({
           parent: this.parent,
-          render: h => h(this.noderegister[html].html, { props: this.noderegister[html].props }),
+          render: h => h(this.noderegister[html].html, { props: this.vueProps(html, data) }),
           ...this.noderegister[html].options
         }).$mount()
         //
@@ -170,42 +201,7 @@ export default {
       }
     }
 
-    Object.entries(data).forEach(function (key, value) {
-      if(typeof key[1] === "object") {
-        insertObjectkeys(null, key[0], key[0]);
-      } else {
-        var elems = content.querySelectorAll('[df-'+CSS.escape(key[0])+']');
-          for(var i = 0; i < elems.length; i++) {
-            setFieldValue(elems[i], key[1]);
-            if(elems[i].isContentEditable) {
-              elems[i].innerText = key[1];
-            }
-          }
-      }
-    })
-
-    function insertObjectkeys(object, name, completname) {
-      if(object === null) {
-        var object = data[name];
-      } else {
-        var object = object[name]
-      }
-      if(object !== null) {
-        Object.entries(object).forEach(function (key, value) {
-          if(typeof key[1] === "object") {
-            insertObjectkeys(object, key[0], completname+'-'+key[0]);
-          } else {
-            var elems = content.querySelectorAll('[df-'+CSS.escape(completname+'-'+key[0])+']');
-              for(var i = 0; i < elems.length; i++) {
-                setFieldValue(elems[i], key[1]);
-                if(elems[i].isContentEditable) {
-                  elems[i].innerText = key[1];
-                }
-              }
-          }
-        });
-      }
-    }
+    this.fillNodeFields(content, data);
     node.appendChild(inputs);
     node.appendChild(content);
     node.appendChild(outputs);
@@ -213,6 +209,7 @@ export default {
     node.style.left = ele_pos_x + "px";
     parent.appendChild(node);
     this.precanvas.appendChild(parent);
+    this.markContentPorts(node);
     if(this.resize_observer) {
       this.resize_observer.observe(node);
     }
@@ -301,7 +298,7 @@ export default {
     } else {
       if(parseInt(this.render.version) === 3 ) {
         //Vue 3
-        let wrapper = this.render.h(this.noderegister[dataNode.html].html, this.noderegister[dataNode.html].props, this.noderegister[dataNode.html].options);
+        let wrapper = this.render.h(this.noderegister[dataNode.html].html, this.vueProps(dataNode.html, dataNode.data), this.noderegister[dataNode.html].options);
         wrapper.appContext = this.parent;
         this.render.render(wrapper,content);
 
@@ -309,49 +306,14 @@ export default {
         //Vue 2
         let wrapper = new this.render({
           parent: this.parent,
-          render: h => h(this.noderegister[dataNode.html].html, { props: this.noderegister[dataNode.html].props }),
+          render: h => h(this.noderegister[dataNode.html].html, { props: this.vueProps(dataNode.html, dataNode.data) }),
           ...this.noderegister[dataNode.html].options
         }).$mount()
         content.appendChild(wrapper.$el);
       }
     }
 
-    Object.entries(dataNode.data).forEach(function (key, value) {
-      if(typeof key[1] === "object") {
-        insertObjectkeys(null, key[0], key[0]);
-      } else {
-        var elems = content.querySelectorAll('[df-'+CSS.escape(key[0])+']');
-          for(var i = 0; i < elems.length; i++) {
-            setFieldValue(elems[i], key[1]);
-            if(elems[i].isContentEditable) {
-              elems[i].innerText = key[1];
-            }
-          }
-      }
-    })
-
-    function insertObjectkeys(object, name, completname) {
-      if(object === null) {
-        var object = dataNode.data[name];
-      } else {
-        var object = object[name]
-      }
-      if(object !== null) {
-        Object.entries(object).forEach(function (key, value) {
-          if(typeof key[1] === "object") {
-            insertObjectkeys(object, key[0], completname+'-'+key[0]);
-          } else {
-            var elems = content.querySelectorAll('[df-'+CSS.escape(completname+'-'+key[0])+']');
-              for(var i = 0; i < elems.length; i++) {
-                setFieldValue(elems[i], key[1]);
-                if(elems[i].isContentEditable) {
-                  elems[i].innerText = key[1];
-                }
-              }
-          }
-        });
-      }
-    }
+    this.fillNodeFields(content, dataNode.data);
     node.appendChild(inputs);
     node.appendChild(content);
     node.appendChild(outputs);
@@ -359,12 +321,16 @@ export default {
     node.style.left = dataNode.pos_x + "px";
     parent.appendChild(node);
     this.precanvas.appendChild(parent);
+    this.markContentPorts(node);
     if(this.resize_observer) {
       this.resize_observer.observe(node);
     }
   },
 
   updateNodeValue(event) {
+    if(!this.bind_fields) {
+      return;
+    }
     var attr = event.target.attributes
     for (var i = 0; i < attr.length; i++) {
             if (attr[i].nodeName.startsWith('df-')) {
@@ -392,42 +358,7 @@ export default {
     if(this.module === moduleName) {
       const content = this.container.querySelector('#node-'+id);
 
-      Object.entries(data).forEach(function (key, value) {
-        if(typeof key[1] === "object") {
-          insertObjectkeys(null, key[0], key[0]);
-        } else {
-          var elems = content.querySelectorAll('[df-'+CSS.escape(key[0])+']');
-            for(var i = 0; i < elems.length; i++) {
-              setFieldValue(elems[i], key[1]);
-              if(elems[i].isContentEditable) {
-                elems[i].innerText = key[1];
-              }
-            }
-        }
-      })
-
-      function insertObjectkeys(object, name, completname) {
-        if(object === null) {
-          var object = data[name];
-        } else {
-          var object = object[name]
-        }
-        if(object !== null) {
-          Object.entries(object).forEach(function (key, value) {
-            if(typeof key[1] === "object") {
-              insertObjectkeys(object, key[0], completname+'-'+key[0]);
-            } else {
-              var elems = content.querySelectorAll('[df-'+CSS.escape(completname+'-'+key[0])+']');
-                for(var i = 0; i < elems.length; i++) {
-                  setFieldValue(elems[i], key[1]);
-                  if(elems[i].isContentEditable) {
-                    elems[i].innerText = key[1];
-                  }
-                }
-            }
-          });
-        }
-      }
+      this.fillNodeFields(content, data);
 
     }
   },

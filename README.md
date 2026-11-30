@@ -5,13 +5,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/vanlee-araujo/Drawflow/releases"><img alt="version" src="https://img.shields.io/github/package-json/v/vanlee-araujo/Drawflow?color=green"></a>
-  <a href="https://github.com/vanlee-araujo/Drawflow/actions/workflows/test.yml"><img alt="tests" src="https://github.com/vanlee-araujo/Drawflow/actions/workflows/test.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/vanlee-araujo/Drawflow"></a>
+  <a href="https://github.com/leecorp-labs/Drawflow/releases"><img alt="version" src="https://img.shields.io/github/package-json/v/leecorp-labs/Drawflow?color=green"></a>
+  <a href="https://github.com/leecorp-labs/Drawflow/actions/workflows/test.yml"><img alt="tests" src="https://github.com/leecorp-labs/Drawflow/actions/workflows/test.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/leecorp-labs/Drawflow"></a>
 </p>
 
 <p align="center">
-  <a href="https://vanlee-araujo.github.io/Drawflow/docs/playground.html">Playground</a> ·
+  <a href="https://leecorp-labs.github.io/Drawflow/docs/playground.html">Playground</a> ·
   <a href="docs/MANUAL.md">Manual</a> ·
   <a href="docs/API.md">API reference</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
@@ -29,7 +29,8 @@ users asked for most. Without the new options it works like 0.0.60, apart from t
 **Editing**
 - Drag nodes, multiple inputs and outputs, multiple connections
 - Reroute points on connections, labels on connections
-- Multi-selection, locked nodes, snap to grid, node bounds
+- Multi-selection, locked nodes, snap to grid with a background grid, node bounds
+- Auto-pan near the edge while dragging; resizable textareas
 - Undo and redo
 - Fields inside nodes bound to the node data (`df-*`)
 
@@ -38,6 +39,8 @@ users asked for most. Without the new options it works like 0.0.60, apart from t
 - Validation before a connection is created or removed
 - Loop for connections to a node behind the output
 - Classes by source node type, highlight of the target node while dragging
+- Ports inside the node content: a line can end on a text of the node
+- Several connections on one port spread along it; connections moved from code
 
 **View and layout**
 - Zoom and pan, from the mouse, touch or code
@@ -55,17 +58,17 @@ users asked for most. Without the new options it works like 0.0.60, apart from t
 
 ## Installation
 
-**CDN** (fixed version, see the [releases](https://github.com/vanlee-araujo/Drawflow/releases)):
+**CDN** (fixed version, see the [releases](https://github.com/leecorp-labs/Drawflow/releases)):
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vanlee-araujo/Drawflow@0.3.0/dist/drawflow.min.css">
-<script src="https://cdn.jsdelivr.net/gh/vanlee-araujo/Drawflow@0.3.0/dist/drawflow.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/leecorp-labs/Drawflow@0.4.0/dist/drawflow.min.css">
+<script src="https://cdn.jsdelivr.net/gh/leecorp-labs/Drawflow@0.4.0/dist/drawflow.min.js"></script>
 ```
 
 **npm**, from this repository:
 
 ```bash
-npm i github:vanlee-araujo/Drawflow#0.3.0
+npm i github:leecorp-labs/Drawflow#0.4.0
 ```
 
 The `drawflow` package on the npm registry is the original 0.0.60, without the changes of this project.
@@ -133,10 +136,12 @@ Vue components are registered with `registerNode(name, component, props, options
 |---|---|
 | [Manual](docs/MANUAL.md) | What Drawflow can do and how the pieces fit together |
 | [API reference](docs/API.md) | Options, methods, events, data format and CSS variables |
-| [Playground](docs/playground.html) | Every feature in one page (open it from a clone, or [online](https://vanlee-araujo.github.io/Drawflow/docs/playground.html)) |
+| [Playground](docs/playground.html) | Every feature in one page (open it from a clone, or [online](https://leecorp-labs.github.io/Drawflow/docs/playground.html)) |
 | [Architecture](ARCHITECTURE.md) | Source layout, flows and design decisions |
 | [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Proposals](PROPOSALS.md) | What was delivered, what is planned and what is under discussion |
+| [Non-goals](NON-GOALS.md) | What the project decided not to do |
 | [Security policy](SECURITY.md) | How to report a vulnerability |
+| [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [AI policy](AI_POLICY.md) | How to contribute |
 
 Other examples: the [original demo](docs/index.html) and Drawflow in a [custom element](docs/drawflow-element.html)
 (based on [LitElement](https://lit.dev)). The [theme generator](https://jerosoler.github.io/drawflow-theme-generator/) of

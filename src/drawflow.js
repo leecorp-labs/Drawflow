@@ -7,6 +7,9 @@ import arrows from './parts/arrows.js';
 import reroute from './parts/reroute.js';
 import nodes from './parts/nodes.js';
 import ports from './parts/ports.js';
+import rewire from './parts/rewire.js';
+import autopan from './parts/autopan.js';
+import anchors from './parts/anchors.js';
 import data from './parts/data.js';
 import selection from './parts/selection.js';
 import labels from './parts/labels.js';
@@ -76,6 +79,25 @@ export default class Drawflow {
     // Optional: function(html) => html. Cleans the HTML of nodes before it is written into the page
     // (addNode and import), for flows that come from untrusted sources. Ex: html => DOMPurify.sanitize(html)
     this.sanitize_html = null;
+    // df-* fields bound to the node data (typing writes into data, data fills the fields). false: neither
+    this.bind_fields = true;
+    // df-* on elements without a value (p, span, div) shows the data as text
+    this.bind_text = false;
+    // Grid in the background that follows pan and zoom; its size is snap_grid, or grid_size without it
+    this.grid_background = false;
+    this.grid_size = 20;
+    // Dragging a node or a new connection near the edge (auto_pan_margin px) moves the canvas, up to
+    // auto_pan_speed px per frame
+    this.auto_pan = false;
+    this.auto_pan_margin = 40;
+    this.auto_pan_speed = 12;
+    // Several connections on one port are spread along it, connection_spread_gap px apart
+    this.connection_spread = false;
+    this.connection_spread_gap = 10;
+    // Vue nodes receive the node data as props, besides the props given to registerNode
+    this.vue_data_props = false;
+    // true: changes made from code fire no event (see silently())
+    this.silent = false;
     // Grid size for dragged nodes (0: no grid), and limits { min_x, min_y, max_x, max_y } (any of them)
     this.snap_grid = 0;
     this.node_bounds = null;
@@ -180,6 +202,7 @@ export default class Drawflow {
     this.container.onpointerleave = this.pointerup_handler.bind(this);
 
     this.load();
+    this.updateGrid();
     if(this.history) {
       this.startHistory();
     }
@@ -246,8 +269,8 @@ export default class Drawflow {
    }
 
    dispatch (event, details) {
-       // Check if this event not exists
-       if (this.events[event] === undefined) {
+       // Check if this event not exists (or the editor is silent)
+       if (this.silent || this.events[event] === undefined) {
            // console.error(`This event: ${event} does not exist`);
            return false;
        }
@@ -256,7 +279,22 @@ export default class Drawflow {
        });
    }
 
-    getUuid() {
+    // Runs fn without firing events (no listener, no history step per change); with history, the result
+  // becomes one undo step. Returns what fn returns
+  silently(fn) {
+    const previous = this.silent;
+    this.silent = true;
+    try {
+      return fn(this);
+    } finally {
+      this.silent = previous;
+      if(!previous && this.history && this.precanvas) {
+        this.recordHistory();
+      }
+    }
+  }
+
+  getUuid() {
         // http://www.ietf.org/rfc/rfc4122.txt
         var s = [];
         var hexDigits = "0123456789abcdef";
@@ -288,7 +326,7 @@ export default class Drawflow {
 }
 
 // Each file in parts/ adds its methods to the class, not enumerable like the ones written above
-[interactions, view, layout, curves, connections, arrows, reroute, nodes, ports, data, selection, labels, history, preview].forEach(methods => {
+[interactions, autopan, view, layout, curves, connections, anchors, arrows, reroute, nodes, ports, rewire, data, selection, labels, history, preview].forEach(methods => {
   Object.keys(methods).forEach(name => {
     Object.defineProperty(Drawflow.prototype, name, { value: methods[name], writable: true, configurable: true });
   });

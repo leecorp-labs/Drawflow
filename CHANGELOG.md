@@ -3,6 +3,36 @@
 What each version delivered. Versions follow [semantic versioning](https://semver.org); the issue and pull request
 numbers refer to the [original project](https://github.com/jerosoler/Drawflow).
 
+## 0.4.0 - 2026-11-30
+
+Fields, view and connections. New options are off by default; nothing changes for code written for 0.3.0.
+
+### Added
+- Ports inside the node content: an element marked `data-drawflow-port="input_2"` is where the line meets the port,
+  where a dragged connection is released, and (for outputs) where a connection starts; the dot of that port is hidden
+- `connection_spread`: several connections on one port are spread along it, ordered by their other end
+- `updateSingleConnection(from, to)` and the `connectionUpdated` event: move a connection to other ports or nodes,
+  keeping its label and reroute points (idea from the illusorium-studios fork)
+- `auto_pan`: dragging a node or a new connection near the edge moves the canvas (hawwwran-simpleway)
+- `grid_background` and `setGridBackground`: a grid that follows pan and zoom, with the size of `snap_grid`
+  (hawwwran-simpleway)
+- `bind_fields` to turn off the `df-*` binding, and `bind_text` to show data in `p` and `span` (InDebted-Receive,
+  zunayed-relisource)
+- `vue_data_props`: Vue nodes receive the node data as props (kellerkind87, LordDeatHunter)
+- `silently(fn)` and `silent`: changes from code without events, one undo step (signait, phosph)
+
+### Fixed
+- Pressing the resize corner of a textarea dragged the node (brneas)
+
+### Documentation
+- [NON-GOALS.md](NON-GOALS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and
+  [AI_POLICY.md](AI_POLICY.md)
+
+### Project
+- The redraw of connections is one function per connection (`src/parts/anchors.js`) instead of eight copies of the
+  same measurement; the three copies of the `df-*` fill code are one method
+- New test suites for these features; the final stage of the Dockerfile runs as a non-root user
+
 ## 0.3.0 - 2026-11-20
 
 Project and documentation, a sanitizer for node HTML and small additions asked for in the forks of the original.

@@ -80,7 +80,11 @@ export default {
         this.contextmenuDel();
       }
 
-      if(e.target.closest(".drawflow_content_node") != null) {
+      // A content port of an output starts a connection like its dot
+      const content_output = this.contentPortAt(e.target, 'output');
+      if(content_output) {
+        this.ele_selected = content_output;
+      } else if(e.target.closest(".drawflow_content_node") != null) {
         this.ele_selected = e.target.closest(".drawflow_content_node").parentElement;
       }
     }
@@ -114,7 +118,7 @@ export default {
             this.drag = true;
           }
         }
-        if(this.isNodeLocked(this.ele_selected.id)) {
+        if(this.isNodeLocked(this.ele_selected.id) || this.isResizeHandle(e)) {
           this.drag = false;
         }
         break;
@@ -130,7 +134,7 @@ export default {
           this.removeReouteConnectionSelected();
           this.connection_selected = null;
         }
-        this.drawConnection(e.target);
+        this.drawConnection(this.ele_selected);
         break;
       case 'parent-drawflow':
         if(this.node_selected != null) {
@@ -259,6 +263,7 @@ export default {
       y = this.canvas_y + (-(this.pos_y - e_pos_y))
       this.dispatch('translate', { x: x, y: y});
       this.precanvas.style.transform = "translate("+x+"px, "+y+"px) scale("+this.zoom+")";
+      this.updateGrid(x, y);
     }
     if(this.drag) {
       e.preventDefault();
@@ -318,6 +323,7 @@ export default {
       this.mouse_x = e_pos_x;
       this.mouse_y = e_pos_y;
     }
+    this.checkAutoPan(e_pos_x, e_pos_y);
     this.dispatch('mouseMove', {x: e_pos_x,y: e_pos_y });
   },
 
@@ -333,7 +339,7 @@ export default {
     }
 
     if(this.drag) {
-      if(this.pos_x_start != e_pos_x || this.pos_y_start != e_pos_y) {
+      if(this.pos_x_start != e_pos_x || this.pos_y_start != e_pos_y || this.auto_panned) {
         this.nodesToDrag().forEach(id => {
           const node = this.drawflow.drawflow[this.module].data[id];
           this.dispatch('nodeMoved', id);
@@ -361,18 +367,10 @@ export default {
     }
     if(this.connection === true) {
       this.setConnectionTarget(null);
-      if(ele_last && (ele_last.classList[0] === 'input' || (this.force_first_input && ele_last.closest(".drawflow-node") != null))) {
-
-        if(ele_last.classList[0] !== 'input') {
-          var input_id = ele_last.closest(".drawflow-node").id;
-          var input_class = this.firstInputClass(input_id.slice(5));
-
-
-       } else {
-         // Fix connection;
-         var input_id = ele_last.parentElement.parentElement.id;
-         var input_class = ele_last.classList[1];
-       }
+      const target = this.connectionInputAt(ele_last);
+      if(target) {
+        var input_id = target.input_id;
+        var input_class = target.input_class;
        var output_id = this.ele_selected.parentElement.parentElement.id;
        var output_class = this.ele_selected.classList[1];
 
@@ -423,6 +421,8 @@ export default {
     this.ele_selected = null;
     this.editor_selected = false;
     this.container.classList.remove('drawflow-dragging', 'drawflow-panning');
+    this.stopAutoPan();
+    this.auto_panned = false;
 
     this.dispatch('mouseUp', e);
   },

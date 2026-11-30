@@ -12,6 +12,12 @@ editor.connection_direction = 'vertical';
 editor.sanitize_html = (html: string) => html.replace(/<script/gi, '');
 editor.connection_validator = ({ output_id, input_id }: ConnectionEvent) => output_id !== input_id;
 editor.node_bounds = { min_x: 0, min_y: 0 };
+editor.bind_fields = false;
+editor.bind_text = true;
+editor.grid_background = true;
+editor.auto_pan = true;
+editor.connection_spread = true;
+editor.vue_data_props = true;
 editor.start();
 
 // Methods
@@ -38,4 +44,9 @@ editor.on('connectionDblClick', (connection: ConnectionEvent) => connection.outp
 const minimap = new DrawflowMinimap(editor, { width: 200 });
 minimap.destroy();
 
-export { node, canUndo, input, ids, changed };
+const rewired: boolean = editor.updateSingleConnection({ output_id: 1, input_id: '2', output_class: 'output_1', input_class: 'input_1' }, { input_class: 'input_2' });
+const count: number = editor.silently(df => df.getAllNodes().length);
+editor.setGridBackground(true, 25);
+editor.on('connectionUpdated', ({ from, to }) => from.input_class + to.input_class);
+
+export { node, canUndo, input, ids, changed, rewired, count };

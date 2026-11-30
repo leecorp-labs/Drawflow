@@ -62,10 +62,21 @@ Parameter | Type | Default | Description
 `node_remove_validator` | Function | null | Called with the node id before removing it (Delete key, ✕ button, `removeNodeId`). Return `false` to keep it
 `connection_remove_validator` | Function | null | Called with `{ output_id, input_id, output_class, input_class }` before removing a connection. Return `false` to keep it
 `snap_grid` | Number | 0 | Grid size for dragged nodes. `0` for no grid
+`grid_background` | Boolean | false | Grid drawn in the background of the editor, following pan and zoom. Its size is `snap_grid`, or `grid_size` without it. Color: `--drawflow-grid-color`. Change it later with `setGridBackground`
+`grid_size` | Number | 20 | Size of the background grid when `snap_grid` is `0`
+`auto_pan` | Boolean | false | Dragging a node or a new connection near the edge of the editor moves the canvas; the node stays under the pointer
+`auto_pan_margin` | Number | 40 | Distance from the edge where auto-pan starts, in px
+`auto_pan_speed` | Number | 12 | Maximum auto-pan speed at the edge, in px per frame
+`connection_spread` | Boolean | false | Several connections on one port are spread along it instead of meeting at one point, ordered by the position of their other end
+`connection_spread_gap` | Number | 10 | Distance between spread connections, in px
 `node_bounds` | Object | null | Limits for dragged nodes: `{ min_x, min_y, max_x, max_y }`, any of them. Ex: `{ min_x: 0, min_y: 0 }` for no negative positions
 `multiselect` | Boolean | false | Ctrl/Shift + click and Shift + drag on the canvas select several nodes; they move and are deleted together; Ctrl+A selects all
 `history` | Boolean | false | Undo and redo (Ctrl+Z, Ctrl+Y, `undo()`, `redo()`). Set before `start()`
 `history_limit` | Number | 50 | Steps kept for undo
+`bind_fields` | Boolean | true | `df-*` fields bound to the node data. `false`: typing does not change `data`, and `data` does not fill the fields
+`bind_text` | Boolean | false | `df-*` on elements without a value (`p`, `span`, `div`) shows the data as text
+`vue_data_props` | Boolean | false | Vue nodes receive the node data as props, besides the props given to `registerNode`
+`silent` | Boolean | false | Changes fire no event. Prefer `silently(fn)`
 `sanitize_html` | Function | null | Called with the HTML of a node (`typenode` `false`) before it is written into the page, by `addNode` and `import`; returns the clean HTML. Ex: `html => DOMPurify.sanitize(html)`. The data keeps the original HTML
 `connection_validator` | Function | null | Called with `{ output_id, input_id, output_class, input_class }` before a connection is created (by mouse or `addConnection`). Return `false` to block it
 
@@ -127,6 +138,8 @@ Method | Description
 `selectNode(id)` / `selectNodes(ids)` / `clearSelection()` / `getSelectedNodes()` | Selection from code
 `centerNode(id)` / `centerCanvasOn(x, y)` | Pan so that a node or a point is in the center
 `undo()` / `redo()` / `canUndo()` / `canRedo()` | History, with the `history` option
+`silently(fn)` | Runs `fn(editor)` without firing events and returns its result; with `history`, the changes become one undo step
+`setGridBackground(on, size)` | Turns the background grid on or off, optionally with a new `grid_size`
 `renderPreview(element, options)` | Draw a flow as a small picture in an element. Options: `data` (an export) or `module`, `color(node)`, `nodeWidth`, `nodeHeight`, `padding`, `direction`
 `zoomFit(options)` | Zoom and pan so that every node fits in the editor. Options: `padding` (20), `minZoom` (`zoom_min`; lower it to fit big flows), `maxZoom` (1)
 `autoLayout(dagre, options)` | Arrange the nodes in layers with [dagre](https://github.com/dagrejs/dagre), loaded by you. Options: `direction` (`LR`, `TB`, `RL`, `BT`; default from `connection_direction`), `nodesep` (40), `ranksep` (70), `edgesep` (10), `fit` (true), `fitOptions` (for `zoomFit`). Reroute points are removed
@@ -139,6 +152,7 @@ Method | Description
 `updateNodeDataFromId` | Update data element. Ex: `5, { name: 'Drawflow' }`
 `addNodeInput(id)` | Add input to node and return its name (`'input_3'`). Ex id: `5`
 `addNodeOutput(id)` | Add output to node and return its name (`'output_3'`). Ex id: `5`
+`updateSingleConnection(from, to)` | Moves a connection: `from` is `{ output_id, input_id, output_class, input_class }`, `to` the keys that change. Both sides of the data are updated, the label and reroute points are kept. Returns `false` when a port does not exist, the new connection already exists or a validator refuses. Ex: `({ output_id: 1, input_id: 2, output_class: 'output_1', input_class: 'input_1' }, { input_class: 'input_2' })`
 `addReroutePoint(id_output, id_input, output_class, input_class, pos_x, pos_y, index)` | Reroute point from code, at the end of the points or at `index`. Saved in the data; drawn, like on import, only with `reroute`
 `removeNodeInput(id, input_class)` | Remove input to node. Ex id: `5`, `input_2`
 `removeNodeOutput(id, output_class)` | Remove output to node. Ex id: `5`, `output_2`
@@ -177,6 +191,7 @@ Event | Return | Description
 `connectionRemoved` | { output_id, input_id, output_class, input_class } | `id`'s of nodes and output/input selected
 `connectionSelected` | { output_id, input_id, output_class, input_class } | `id`'s of nodes and output/input selected
 `connectionDblClick` | { output_id, input_id, output_class, input_class } | Double click on a connection
+`connectionUpdated` | { from, to } | A connection moved by `updateSingleConnection` (it also fires `connectionRemoved` and `connectionCreated`)
 `connectionUnselected` | true | Unselect connection
 `addReroute` | id | `id` of Node output
 `removeReroute` | id | `id` of Node output

@@ -32,6 +32,7 @@ export default {
     this.zoom = 1;
     this.zoom_last_value = 1;
     this.precanvas.style.transform = '';
+    this.updateGrid();
     this.import(this.drawflow, false);
     this.dispatch('moduleChanged', name);
   },

@@ -94,6 +94,12 @@ An `input`, `textarea`, `select` or `contenteditable` element inside the node wi
 
 Nested keys use dashes: `df-config-url` is `data.config.url`.
 
+- `bind_fields = false` turns the binding off: the fields keep what the HTML has and typing does not
+  change `data` (for nodes whose fields the application manages itself).
+- `bind_text = true` also shows the data in elements without a value: `<span df-name></span>` shows
+  `data.name` as text.
+- Vue nodes get the node data as props with `vue_data_props = true`.
+
 ## Inputs, outputs and connections
 
 - A connection always goes **from an output to an input**. The user starts it by pressing on an
@@ -108,6 +114,32 @@ Nested keys use dashes: `df-config-url` is `data.config.url`.
   the input (`inputs.input_1.connections`).
 - The line is a cubic curve; `curvature` sets how round it is (0 is straight).
 - Click on a line to select it; Delete or the `x` button removes it.
+- `updateSingleConnection(from, to)` moves a connection to another port or node, keeping its label and
+  reroute points.
+- With `connection_spread = true`, several connections on one port are spread along it
+  (`connection_spread_gap` apart), ordered by their other end so that they do not cross.
+
+### Ports inside the node content
+
+Any element of the node HTML can be a port: mark it with `data-drawflow-port` and the name of an
+existing input or output.
+
+```javascript
+editor.addNode('order', 3, 1, 300, 100, 'order', {}, `
+  <div class="title">Order</div>
+  <p data-drawflow-port="input_1">Customer</p>
+  <p data-drawflow-port="input_2">Product</p>
+  <p data-drawflow-port="input_3">Payment</p>
+  <span data-drawflow-port="output_1">Result</span>`);
+```
+
+- The line meets the side of the element (left for inputs and right for outputs; top and bottom in
+  vertical), and the dot of that port is hidden (`.drawflow-content-port`).
+- Releasing a connection over the element connects to that port; pressing on an output element starts
+  a connection, like its dot.
+- The data does not change: the ports are still `inputs.input_2` and `outputs.output_1`, so export and
+  import work as before. Removing a port renumbers the next ones (see [Inputs, outputs and
+  connections](#inputs-outputs-and-connections)); update the attributes of the HTML when you do it.
 
 ## Reroute points
 
@@ -160,6 +192,8 @@ start dragging the node, which makes selecting text possible.
 | Drag the empty canvas | pans |
 | Ctrl + wheel, pinch | zoom |
 | Double click on a selected connection / on a point | adds / removes a reroute point (with `reroute`); `connectionDblClick` fires on any connection |
+| Drag a node or a new connection near the edge (with `auto_pan`) | the canvas moves; the node stays under the pointer |
+| Press on the resize corner of a textarea | resizes the field, without dragging the node; the lines follow |
 | The window loses the focus while dragging | the drag ends where the pointer was; a connection being drawn is cancelled |
 
 ## Data format
@@ -313,9 +347,13 @@ pulse in the default CSS).
   group moves and is deleted together. From code: `selectNode`, `selectNodes`, `clearSelection`,
   `getSelectedNodes`, `centerNode`.
 - **Dragging limits:** `snap_grid` and `node_bounds` apply to nodes dragged by the user, not to `setNodePosition`.
+- **Background grid:** `grid_background = true` draws a grid that follows pan and zoom, with the size of `snap_grid`
+  (or `grid_size`), so that dragged nodes visibly snap to it.
 - **Undo and redo:** `history = true` before `start()`. Each step is a snapshot of all modules; changes made
   together (a node and its connections, a layout, typing) become one step. Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z,
   `undo()`, `redo()`, and the event `historyChanged`.
+- **Changes without events:** `silently(editor => { ... })` changes the flow from code without firing events (no
+  listener runs); with `history`, the whole block is one undo step. The minimap redraws on the next event.
 - **Labels:** `setConnectionLabel(...)` writes a text in the middle of a connection, as an element with the class
   `.connection-label`. It is saved in the output side of the connection (`label`).
 - **Colors:** all colors of `drawflow.css` are `--drawflow-*` variables (see the [API reference](API.md#css-variables)).

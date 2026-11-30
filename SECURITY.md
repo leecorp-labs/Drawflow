@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release receives security fixes. See the [releases](https://github.com/vanlee-araujo/Drawflow/releases).
+Only the latest release receives security fixes. See the [releases](https://github.com/leecorp-labs/Drawflow/releases).
 
 ## Reporting a vulnerability
 

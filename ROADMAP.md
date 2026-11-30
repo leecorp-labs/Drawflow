@@ -6,14 +6,14 @@ Ideas still under discussion are in [PROPOSALS.md](PROPOSALS.md); the issue numb
 
 Legend: `[ ]` planned · `[~]` in progress · `[x]` done in the stage
 
-## Stage 2 - 0.4.0: performance and ports
+## Stage 3 - 0.5.0: performance and ports
 
 - [ ] **Faster import** of large flows (#927, #825, #879, #672)
 - [ ] **Labels on inputs and outputs** (#785, #323)
 - [ ] **Delete button position on touch screens** (#407, #801)
 - [ ] **Context menu event on connections**, with the connection data (#858, #843)
 
-## Stage 3 - 0.5.0: editing
+## Stage 4 - 0.6.0: editing
 
 - [ ] **Copy and paste** of the selected nodes (ideas from the brneas fork)
 - [ ] **Theme generator** aware of the new classes and variables

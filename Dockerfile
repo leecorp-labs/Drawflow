@@ -45,3 +45,5 @@ CMD ["sh", "-c", "cp -r /dist/. /out/ && ls -l /out"]
 # 5. Final image: only the CDN files
 FROM scratch AS cdn
 COPY --from=build /app/dist /dist
+# Only files, nothing runs; a numeric user because scratch has no /etc/passwd
+USER 65534:65534

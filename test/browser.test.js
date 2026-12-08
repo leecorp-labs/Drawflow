@@ -702,6 +702,38 @@ async function run(name) {
     await p.close();
   } catch (e) { check(B, 'execução', false, e.message.split('\n')[0]); }
 
+  // Regressões: APIs de dados, renumeração de portas e seleção entre módulos
+  try {
+    const p = await page(browser);
+    const r = await p.evaluate(() => {
+      const df = new Drawflow(document.getElementById('d')); df.history = true; df.start();
+      df.addNode('a', 1, 1, 50, 50, 'a', { value: 'before' }, '<input df-value>');
+      df.addNode('b', 2, 1, 400, 50, 'b', {}, 'B');
+      df.addConnection(1, 2, 'output_1', 'input_2');
+      df.setConnectionLabel(1, 2, 'output_1', 'input_2', 'keep me');
+      df.flushHistory();
+      df.updateNodeDataFromId(1, { value: 'after' });
+      df.undo();
+      const undoNode = df.export().drawflow.Home.data[1];
+      const undoData = undoNode && undoNode.data.value;
+      df.redo();
+      const redoData = df.getNodeFromId(1).data.value;
+      df.removeNodeInput(2, 'input_1');
+      const label = df.getConnectionLabel(1, 2, 'output_1', 'input_1');
+      const saved = df.export(); df.import(saved);
+      const importedLabel = df.getConnectionLabel(1, 2, 'output_1', 'input_1');
+      df.selectNodes([1, 2]); df.addModule('Other'); df.changeModule('Other');
+      const moduleSelection = df.getSelectedNodes();
+      df.changeModule('Home'); df.selectNode(1); df.clearModuleSelected();
+      return { undoData, redoData, label, importedLabel, moduleSelection, clearSelection: df.getSelectedNodes() };
+    });
+    check(B, 'API de dados entra no histórico', r.undoData === 'before' && r.redoData === 'after', r);
+    check(B, 'remover entrada preserva etiqueta após renumeração e import', r.label === 'keep me' && r.importedLabel === 'keep me', r);
+    check(B, 'trocar ou limpar módulo descarta seleção antiga', r.moduleSelection.length === 0 && r.clearSelection.length === 0, r);
+    check(B, 'sem erros (regressões de integração)', p.errors.length === 0, p.errors);
+    await p.close();
+  } catch (e) { check(B, 'regressões de integração', false, e.message.split('\n')[0]); }
+
   // Editor sem tamanho no momento do desenho (aba ou painel oculto)
   try {
     const p = await page(browser, '<div id="w" style="height:0;overflow:hidden"><div id="d" style="width:800px;height:100%;position:relative"></div></div>');
